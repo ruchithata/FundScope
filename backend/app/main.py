@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.analytics import router as analytics_router
+from app.api.documents import router as documents_router
 from app.api.export import router as export_router
 from app.api.ingestion import router as ingestion_router
 from app.config import get_settings
@@ -40,3 +41,4 @@ def health_check() -> HealthResponse:
 app.include_router(analytics_router)
 app.include_router(export_router)
 app.include_router(ingestion_router)
+app.include_router(documents_router)

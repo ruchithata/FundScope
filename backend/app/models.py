@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, Numeric, String, Text
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -67,6 +67,44 @@ class IngestionRun(Base):
     duplicate_records: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class FinancialDocument(Base):
+    __tablename__ = "financial_documents"
+    __table_args__ = (
+        Index("ix_financial_documents_state_year", "state_id", "fiscal_year"),
+        Index(
+            "ix_financial_documents_budget_head_year",
+            "budget_head_id",
+            "fiscal_year",
+        ),
+    )
+
+    document_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    source_record_id: Mapped[int] = mapped_column(
+        ForeignKey("spending_records.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    source_id: Mapped[int] = mapped_column(
+        ForeignKey("data_sources.id"), nullable=False
+    )
+    state_id: Mapped[int] = mapped_column(ForeignKey("states.id"), nullable=False)
+    budget_head_id: Mapped[int] = mapped_column(
+        ForeignKey("budget_heads.id"), nullable=False
+    )
+    state_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    fiscal_year: Mapped[str] = mapped_column(String(20), nullable=False)
+    appendix: Mapped[str] = mapped_column(String(50), nullable=False)
+    budget_head: Mapped[str] = mapped_column(String(500), nullable=False)
+    account: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    revised: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    budget: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    document_metadata: Mapped[dict] = mapped_column(
+        "metadata_json", JSON, nullable=False
+    )
+    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
 class DataQuality(Base):
