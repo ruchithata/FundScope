@@ -22,9 +22,13 @@ router = APIRouter(
 
 @router.post("/generate", response_model=DocumentGenerationResponse)
 def generate_financial_documents(db: Session = Depends(get_db)):  # noqa: B008
-    result = generate_documents(db)
-    db.commit()
-    return result
+    try:
+        result = generate_documents(db)
+        db.commit()
+        return result
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.get("", response_model=FinancialDocumentListResponse)
