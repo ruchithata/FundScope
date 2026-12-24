@@ -4,14 +4,19 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.chunks import get_chunk_page
 from app.config import get_settings
 from app.dependencies import get_db
 from app.models import FinancialDocument
 from app.schemas import (
+    ChunkGenerationRequest,
+    ChunkGenerationResponse,
+    DocumentChunkListResponse,
     DocumentGenerationResponse,
     FinancialDocumentListResponse,
     FinancialDocumentResponse,
 )
+from app.services.document_chunking_service import generate_chunks
 from app.services.document_transformation_service import generate_documents
 
 router = APIRouter(
@@ -29,6 +34,43 @@ def generate_financial_documents(db: Session = Depends(get_db)):  # noqa: B008
     except Exception:
         db.rollback()
         raise
+
+
+@router.post("/chunks/generate", response_model=ChunkGenerationResponse)
+def generate_financial_document_chunks(
+    request: ChunkGenerationRequest | None = None,
+    db: Session = Depends(get_db),  # noqa: B008
+) -> ChunkGenerationResponse:
+    try:
+        request = request or ChunkGenerationRequest()
+        result = generate_chunks(
+            db,
+            chunk_size=request.chunk_size,
+            overlap=request.overlap,
+        )
+        db.commit()
+        return ChunkGenerationResponse(**result)
+    except Exception:
+        db.rollback()
+        raise
+
+
+@router.get(
+    "/{document_id}/chunks",
+    response_model=DocumentChunkListResponse,
+)
+def list_chunks_for_document(
+    document_id: str,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=500),
+    db: Session = Depends(get_db),  # noqa: B008
+) -> DocumentChunkListResponse:
+    return get_chunk_page(
+        db,
+        document_id=document_id,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.get("", response_model=FinancialDocumentListResponse)

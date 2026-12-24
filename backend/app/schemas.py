@@ -185,5 +185,41 @@ class FinancialDocumentListResponse(BaseModel):
     total_pages: int
 
 
+class ChunkGenerationRequest(BaseModel):
+    chunk_size: int = Field(default=500, ge=50, le=5000)
+    overlap: int = Field(default=50, ge=0, le=4999)
+
+
+class ChunkGenerationResponse(BaseModel):
+    documents_processed: int
+    chunks_created: int
+    chunks_updated: int
+    chunks_unchanged: int
+    chunks_deleted: int
+
+
+class DocumentChunkResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    chunk_id: str
+    document_id: str
+    chunk_index: int
+    state_id: int
+    fiscal_year: str
+    budget_head_id: int
+    content: str
+    metadata: dict[str, str | int | None] = Field(validation_alias="document_metadata")
+    start_char: int
+    end_char: int
+    generated_at: datetime
+
+
+class DocumentChunkListResponse(BaseModel):
+    items: list[DocumentChunkResponse]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
+
+
 class HealthResponse(BaseModel):
     status: str
