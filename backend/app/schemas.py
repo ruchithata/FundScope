@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class DataQualityResponse(BaseModel):
@@ -149,6 +149,40 @@ class IngestionRunResponse(BaseModel):
 class IngestionRunRequest(BaseModel):
     source_file: str | None = None
     dataset_name: str = "RBI e-STATES Database"
+
+
+class DocumentGenerationResponse(BaseModel):
+    records_processed: int
+    documents_created: int
+    documents_updated: int
+    documents_unchanged: int
+
+
+class FinancialDocumentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    document_id: str
+    source_record_id: int
+    source_id: int
+    state_id: int
+    budget_head_id: int
+    state_name: str
+    fiscal_year: str
+    appendix: str
+    budget_head: str
+    account: Decimal | None
+    revised: Decimal | None
+    budget: Decimal | None
+    content: str
+    metadata: dict[str, str | int | None] = Field(validation_alias="document_metadata")
+    generated_at: datetime
+
+
+class FinancialDocumentListResponse(BaseModel):
+    items: list[FinancialDocumentResponse]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
 
 
 class HealthResponse(BaseModel):
