@@ -107,6 +107,47 @@ class FinancialDocument(Base):
     generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
+class DocumentChunk(Base):
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        Index(
+            "ix_document_chunks_document_index",
+            "document_id",
+            "chunk_index",
+            unique=True,
+        ),
+        Index(
+            "ix_document_chunks_state_year",
+            "state_id",
+            "fiscal_year",
+        ),
+        Index(
+            "ix_document_chunks_budget_head_year",
+            "budget_head_id",
+            "fiscal_year",
+        ),
+    )
+
+    chunk_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("financial_documents.document_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    state_id: Mapped[int] = mapped_column(ForeignKey("states.id"), nullable=False)
+    fiscal_year: Mapped[str] = mapped_column(String(20), nullable=False)
+    budget_head_id: Mapped[int] = mapped_column(
+        ForeignKey("budget_heads.id"), nullable=False
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    document_metadata: Mapped[dict] = mapped_column(
+        "metadata_json", JSON, nullable=False
+    )
+    start_char: Mapped[int] = mapped_column(Integer, nullable=False)
+    end_char: Mapped[int] = mapped_column(Integer, nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
 class DataQuality(Base):
     __tablename__ = "data_quality"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
